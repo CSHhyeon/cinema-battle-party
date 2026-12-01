@@ -124,7 +124,7 @@ body:not([data-phase="home"]) .mSub{display:none}
 .button.small{--c:7px;min-height:2.3rem;padding:.42rem .95rem;font-family:var(--sans);font-weight:600;font-size:.82rem;letter-spacing:0}
 
 /* ───── 카테고리 = 영화 티켓 ───── */
-.tickets .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-bottom:1.1rem}
+.tickets .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
 .ticket{--tear:71%;position:relative;display:block;width:100%;padding:0;border:0;background:none;text-align:left;border-radius:12px;transition:transform .25s cubic-bezier(.2,.8,.2,1),filter .25s}
 .ticketFace{--notch:11px;position:relative;display:grid;grid-template-columns:var(--tear) 1fr;min-height:6.4rem;border-radius:12px;overflow:hidden;color:#1C1A1F;
   background:linear-gradient(135deg,#FDF9F1 0%,#F3EADA 58%,#E9DDC6 100%);
@@ -173,7 +173,6 @@ body:not([data-phase="home"]) .mSub{display:none}
 @keyframes bump{0%{box-shadow:0 0 0 0 rgba(246,213,142,0)}18%{box-shadow:0 0 0 3px rgba(246,213,142,.6),0 0 46px rgba(246,213,142,.5)}100%{box-shadow:0 0 0 0 rgba(246,213,142,0)}}
 @keyframes ptsPop{0%{transform:scale(1)}35%{transform:scale(1.3)}100%{transform:scale(1)}}
 .scoreFoot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;margin-top:1rem;padding-top:1rem;border-top:1px dashed rgba(244,239,230,.14)}
-.compact{font-size:.78rem;color:var(--muted)}
 
 /* ───── 상영 화면 ───── */
 .screen{padding:1.2rem 1.35rem 1.3rem}
@@ -259,7 +258,7 @@ body:not([data-phase="home"]) .mSub{display:none}
 .judgeActions #correct{grid-column:1/-1;min-height:3.3rem;font-size:1.1rem}
 .judge .panelHead{margin-bottom:.6rem}
 @media (min-width:1100px){
-  body[data-phase="scene"] .scoreboard .tag,body[data-phase="scene"] .scoreFoot .compact{display:none}
+  body[data-phase="scene"] .scoreboard .tag{display:none}
   body[data-phase="scene"] .scoreboard .panelHead{margin-bottom:.8rem}
   body[data-phase="scene"] .scoreList{grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
   body[data-phase="scene"] .scoreRow{gap:.45rem;padding:.5rem .6rem}
@@ -591,7 +590,7 @@ function scorePanel(){
   }).join('');
   return `<section class="panel scoreboard"><div class="panelHead"><h2>${spark}팀 점수</h2><span class="tag">정답 +100점 · 오답 감점 없음</span></div>
     <div class="scoreList">${rows}</div>
-    <div class="scoreFoot"><button class="button small" id="undo">최근 동작 취소</button><span class="compact">점수와 문제 선택은 이 브라우저에 자동 저장돼요.</span></div></section>`
+    <div class="scoreFoot"><button class="button small" id="undo">최근 동작 취소</button></div></section>`
 }
 
 function nav(){
@@ -601,8 +600,7 @@ function nav(){
       <span class="ticketFace"><span class="tMain"><span class="tName">${escapeHTML(c)}</span></span><span class="stub">${n?`<strong>${n}</strong><small>편 남음</small>`:'<span class="stamp">매진</span>'}</span></span></button>`
   }).join('');
   return `<div class="layout"><section class="panel tickets"><div class="panelHead"><h2>${spark}카테고리를 선택해 주세요</h2><span class="tag">출제 ${data.used.length} / ${questions.length}</span></div>
-    <div class="grid">${grid}</div>
-    <p class="hint">카테고리를 누르면 아직 출제되지 않은 영화 중 하나가 무작위로 선택돼요. 이미 사용한 영화는 다시 나오지 않아요.</p></section>
+    <div class="grid">${grid}</div></section>
     <aside class="side">${scorePanel()}</aside></div>`
 }
 
@@ -647,7 +645,7 @@ function judge(){
     return `<button class="choice${on?' on':''}" data-team="${i}" ${done?'disabled':''} aria-pressed="${on}" aria-label="${t}${done?', 도전 완료':''}">${team(i)}<span class="name">${t}${done?'<small>도전 완료</small>':''}</span></button>`
   }).join('');
   return `<section class="panel judge"><div class="panelHead"><h2>${spark}손을 든 팀을 선택해 주세요</h2></div>
-    <p class="hint">선착순은 진행자가 직접 판정해요. 오답 팀은 다른 세 팀이 한 번씩 도전할 때까지 다시 참여할 수 없어요.</p>
+    <p class="hint">오답 팀은 다른 세 팀이 한 번씩 도전할 때까지 다시 참여할 수 없어요.</p>
     <div class="choiceGrid">${choices}</div>
     <div class="judgeActions"><button class="button gold${nOk}" id="correct" ${blocked?'disabled':''}>${spark}<span>정답 +100점</span>${spark}</button><button class="button danger${nNo}" id="wrong" ${blocked?'disabled':''}>오답 0점</button><button class="button" id="nobody">아무도 못 맞힘</button></div></section>`
 }
