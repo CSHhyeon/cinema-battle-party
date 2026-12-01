@@ -104,7 +104,7 @@ body:not([data-phase="home"]) .mSub{display:none}
   clip-path:polygon(var(--ci) 0,calc(100% - var(--ci)) 0,100% var(--ci),100% calc(100% - var(--ci)),calc(100% - var(--ci)) 100%,var(--ci) 100%,0 calc(100% - var(--ci)),0 var(--ci));
   transition:background-position .8s ease}
 .button:not(:disabled):hover{color:#FCE3A1;filter:brightness(1.07) drop-shadow(0 0 12px rgba(246,213,142,.3))}
-.button:not(.primary):not(.gold):not(.danger):not(:disabled):hover{--edge:rgba(233,196,106,.85)}
+.button:not(.primary):not(.green):not(.danger):not(:disabled):hover{--edge:rgba(233,196,106,.85)}
 .button:not(:disabled):hover::after{background-position:-70% 0,0 0}
 .button:not(:disabled):active{transform:translateY(1px);filter:brightness(.97)}
 .button:disabled{opacity:.36;cursor:not-allowed}
@@ -114,10 +114,10 @@ body:not([data-phase="home"]) .mSub{display:none}
   --fill:radial-gradient(120% 90% at 50% -25%,rgba(255,176,176,.38),transparent 62%),linear-gradient(180deg,#C2304A 0%,#951A2E 58%,#721020 100%);
   --sheen:.32;color:#FFF3E4;text-shadow:0 1px 0 rgba(60,0,10,.45)}
 .button.primary:not(:disabled):hover{color:#FFF8EE;filter:brightness(1.08) drop-shadow(0 0 16px rgba(207,58,80,.55))}
-.button.gold{--edge:linear-gradient(180deg,#FFF6D8,#C99A3E 60%,#7A5718);
-  --fill:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px),linear-gradient(180deg,#FCE7AE 0%,#EBC46C 42%,#CC9C42 64%,#E9C46C 100%);
-  --sheen:.6;color:#2A1B05;text-shadow:0 1px 0 rgba(255,246,220,.55)}
-.button.gold:not(:disabled):hover{color:#2A1B05;filter:brightness(1.05) drop-shadow(0 0 16px rgba(246,213,142,.6))}
+.button.green{--edge:linear-gradient(180deg,#FBE7B0,#C99A3E 52%,#7E5C1E);
+  --fill:radial-gradient(120% 90% at 50% -25%,rgba(160,255,205,.26),transparent 62%),linear-gradient(180deg,#22845A 0%,#155C3C 58%,#0B3B26 100%);
+  --sheen:.28;color:#FCE7B2;text-shadow:0 1px 0 rgba(0,30,15,.55)}
+.button.green:not(:disabled):hover{color:#FFF1C9;filter:brightness(1.08) drop-shadow(0 0 16px rgba(80,200,140,.45))}
 .button.danger{--edge:rgba(226,86,107,.65);--fill:linear-gradient(180deg,#2B121A 0%,#1A0A10 100%);color:#F7B3BE}
 .button.danger:not(:disabled):hover{color:#FFD0D7;filter:brightness(1.1) drop-shadow(0 0 12px rgba(226,86,107,.45))}
 .button.small{--c:7px;min-height:2.3rem;padding:.42rem .95rem;font-family:var(--sans);font-weight:600;font-size:.82rem;letter-spacing:0}
@@ -315,6 +315,16 @@ body:not([data-phase="home"]) .holly{width:112px;height:70px;top:-27px}
 @keyframes vtw{0%,100%{opacity:1}50%{opacity:.45}}
 @keyframes vstar{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.15);opacity:1}}
 @keyframes vsmoke{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:.5}100%{opacity:0;transform:translate(10px,-40px) scale(2)}}
+
+/* ───── 하늘을 지나가는 산타 썰매 ───── */
+.sleighSky{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.sleigh{position:absolute;left:0;top:0;width:clamp(150px,12vw,250px);opacity:0;transition:opacity .4s;filter:drop-shadow(0 0 6px rgba(246,213,142,.55));will-change:transform}
+.sleigh svg{display:block;width:100%;height:auto;overflow:visible}
+.rudolph{animation:rudolph 1.2s ease-in-out infinite}
+@keyframes rudolph{0%,100%{opacity:1}50%{opacity:.5}}
+.trail{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);color:#FFE9B0;filter:drop-shadow(0 0 4px rgba(255,220,140,.9));animation:trail 1.4s ease-out forwards}
+.trail b{display:block;width:100%;height:100%;background:currentColor;clip-path:var(--star)}
+@keyframes trail{0%{opacity:1;transform:scale(1) rotate(0)}100%{opacity:0;transform:translate(-6px,22px) scale(.2) rotate(90deg)}}
 
 /* ───── 시리즈 선택지 ───── */
 .projection.sp .scene{visibility:hidden}
@@ -614,7 +624,7 @@ function stage(entering){
     screen=`<div class="projection${spOpen?' sp':''}" id="sceneBox">${entering&&!reduceMotion?'<span class="lamp" aria-hidden="true"></span>':''}${spOpen?seriesOverlay(q,s):''}</div>`
   }
   const primary=intro?`<button class="button primary" id="showScene">${spark}<span>장면 공개</span>${spark}</button>`
-    :answer?'<button class="button gold" id="next">카테고리로 돌아가기</button>'
+    :answer?'<button class="button green" id="next">카테고리로 돌아가기</button>'
     :`<button class="button primary" id="showAnswer">${spark}<span>정답 공개</span>${spark}</button>`;
   return `<div class="layout"><section class="panel screen">
     <div class="screenHead"><div><div class="metaLine"><span class="round${main?'':' bonus'}">${main?'MAIN ROUND':'BONUS STAGE'}</span><span>${escapeHTML(q.person)}${main?'님의 선택':''}</span></div><h2 class="catName">${escapeHTML(q.category)}</h2></div><div class="timecode">${escapeHTML(q.time)}</div></div>
@@ -634,7 +644,7 @@ function judge(){
   return `<section class="panel judge"><div class="panelHead"><h2>${spark}손을 든 팀을 선택해 주세요</h2></div>
     <p class="hint">선착순은 진행자가 직접 판정해요. 오답 팀은 다른 세 팀이 한 번씩 도전할 때까지 다시 참여할 수 없어요.</p>
     <div class="choiceGrid">${choices}</div>
-    <div class="judgeActions"><button class="button gold${nOk}" id="correct" ${blocked?'disabled':''}>정답 +100점</button><button class="button danger${nNo}" id="wrong" ${blocked?'disabled':''}>오답 0점</button><button class="button" id="nobody">아무도 못 맞힘</button></div></section>`
+    <div class="judgeActions"><button class="button green${nOk}" id="correct" ${blocked?'disabled':''}>${spark}<span>정답 +100점</span>${spark}</button><button class="button danger${nNo}" id="wrong" ${blocked?'disabled':''}>오답 0점</button><button class="button" id="nobody">아무도 못 맞힘</button></div></section>`
 }
 
 function finale(entering){
@@ -644,7 +654,7 @@ function finale(entering){
     <div class="winOrns" aria-hidden="true">${wins.map(i=>team(i)).join('')}</div>
     <h2 class="winTitle">${wins.map(i=>escapeHTML(teams[i])).join(' · ')} ${wins.length>1?'공동 우승!':'팀 우승!'}</h2>
     <div class="winScore">${max.toLocaleString('ko-KR')}<small>점</small></div>
-    <div class="controls"><button class="button gold" id="next">카테고리로 돌아가기</button></div>
+    <div class="controls"><button class="button green" id="next">카테고리로 돌아가기</button></div>
   </section><aside class="side">${scorePanel()}</aside></div>`
 }
 
@@ -685,6 +695,7 @@ function render(){
   prevScores=[...data.scores];
   mountMedia(entering);
   prevSp={key:view,open:data.seriesOpen,n:data.seriesPicks.length};
+  if(entering&&data.phase==='final'&&typeof santa!=='undefined')setTimeout(()=>santa.fly(),1200);
   document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{const options=questions.filter(q=>q.category===b.dataset.cat&&!data.used.includes(q.id));if(!options.length)return;change(()=>{const q=options[Math.floor(Math.random()*options.length)];data.current=q.id;data.used.push(q.id);data.phase='intro';data.attempted=[];data.selectedTeam=0;data.winner=null;data.seriesOpen=false;data.seriesPicks=[]})});
   document.querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>change(()=>data.selectedTeam=Number(b.dataset.team)));
   const bind=(id,fn)=>{const b=$('#'+id);if(b)b.onclick=fn};
@@ -806,6 +817,45 @@ $('#resetBtn').onclick=()=>{if(confirm('모든 점수와 출제 기록을 초기
     g.style.setProperty('--s',Math.round(10+Math.random()*16)+'px');
     m.appendChild(g);setTimeout(()=>g.remove(),1300);
   },700);
+})();
+
+/* 산타 썰매: 가끔 화면 위쪽 하늘을 가로질러 날아가요. 우승 발표 때도 한 번, 키보드 S로도 부를 수 있어요 */
+const santa=(function(){
+  if(reduceMotion)return{fly(){}};
+  const deer=(x,y)=>`<g transform="translate(${x} ${y})"><ellipse cx="22" cy="20" rx="14" ry="6.5"/><path d="M32 17 38 8l7-1.5 3 3-5 2-6 8.5Z"/><path d="m40 7-3-6m1.5 2.5-3-1M42.5 6.5l1-6M43 3l3-1" fill="none" stroke-width="1.4"/><path d="m31 24 8 5m-10-4 6 8M13 24l-8 4m10-3-6 7M8.5 18l-3-2.5" fill="none" stroke-width="2.2"/></g>`;
+  const svg=`<svg viewBox="0 0 300 80"><defs><linearGradient id="slG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3CF"/><stop offset="1" stop-color="#E0B252"/></linearGradient></defs>
+    <g fill="url(#slG)" stroke="url(#slG)" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M88 30Q122 25 160 34M160 34Q186 28 210 30M210 30Q236 28 260 32" fill="none" stroke-width="1.2"/>
+      <path d="M8 62H94Q112 62 112 48M30 54v8M78 54v8" fill="none" stroke-width="2.6"/>
+      <path d="M12 55Q8 30 20 24q10-3 11 8v8h59q8 0 12-7t9-2q4 7-3 17-4 7-14 7Z"/>
+      <path d="M33 40q-3-18 9-21 10-1 10 8l3 13Z"/>
+      <circle cx="64" cy="32" r="10"/><circle cx="67" cy="19" r="6"/><path d="M61 17 73 15 58 7Z"/><circle cx="57" cy="7" r="2"/>
+      <path d="M70 31 88 30" fill="none" stroke-width="2.6"/>
+      ${deer(126,16)}${deer(176,12)}${deer(226,14)}
+    </g><circle cx="274" cy="23.5" r="6" fill="#FF5A6A" opacity=".35" class="rudolph"/><circle cx="274" cy="23.5" r="2.6" fill="#FF6B79" class="rudolph"/></svg>`;
+  const sky=document.createElement('div');sky.className='sleighSky';sky.setAttribute('aria-hidden','true');
+  sky.innerHTML=`<div class="sleigh">${svg}</div>`;document.body.appendChild(sky);
+  const el=sky.querySelector('.sleigh');let flying=false;
+  function fly(){
+    if(flying||document.hidden)return;flying=true;
+    const W=innerWidth,w=el.offsetWidth,h=el.offsetHeight,dist=W+w*2+80,dur=Math.max(7000,dist/.22),t0=performance.now(),base=Math.max(16,Math.min(42,innerHeight*.03));
+    let last=0;el.style.opacity='1';
+    const step=now=>{
+      const p=Math.min(1,(now-t0)/dur),x=-w-40+dist*p,y=base+12*Math.sin(p*Math.PI*2.4);
+      const tilt=Math.atan(12*Math.PI*2.4*Math.cos(p*Math.PI*2.4)/dist)*57.3*3;
+      el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${tilt.toFixed(2)}deg)`;
+      if(now-last>55&&x>-w*.2&&x<W){
+        last=now;const t=document.createElement('i');t.className='trail';t.innerHTML='<b></b>';
+        t.style.left=(x+w*.06+Math.random()*8).toFixed(1)+'px';t.style.top=(y+h*.72+Math.random()*8).toFixed(1)+'px';
+        t.style.setProperty('--s',Math.round(5+Math.random()*7)+'px');sky.appendChild(t);setTimeout(()=>t.remove(),1500);
+      }
+      if(p<1)requestAnimationFrame(step);else{el.style.opacity='0';flying=false}
+    };
+    requestAnimationFrame(step);
+  }
+  (function schedule(ms){setTimeout(()=>{fly();schedule(70000+Math.random()*50000)},ms)})(25000);
+  addEventListener('keydown',e=>{if((e.key==='s'||e.key==='S'||e.key==='ㄴ')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)fly()});
+  return{fly};
 })();
 
 render();
