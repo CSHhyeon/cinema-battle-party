@@ -50,8 +50,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* ───── 레이아웃 ───── */
 .app{position:relative;z-index:2;max-width:1480px;margin:0 auto;padding:3rem clamp(1rem,2.6vw,2.6rem) 1.2rem}
 .toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.45rem;margin-bottom:1.6rem}
-.toolbar .button{padding:.42rem .95rem;font-size:.8rem;color:var(--muted);border-color:rgba(244,239,230,.13)}
-.toolbar .button:not(:disabled):hover{color:var(--snow)}
+.toolbar .button{--c:7px;--edge:rgba(244,239,230,.2);--fill:linear-gradient(180deg,#18171C,#0F0E12);--sheen:.08;min-height:2.2rem;padding:.4rem .85rem;gap:.4rem;font-family:var(--sans);font-weight:600;font-size:.8rem;letter-spacing:0;color:var(--muted)}
+.toolbar .button:not(:disabled):hover{color:var(--snow);filter:drop-shadow(0 0 10px rgba(246,213,142,.22))}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.42fr);gap:1.25rem;align-items:start}
 .side{display:grid;gap:1rem;min-width:0}
 
@@ -92,21 +92,35 @@ body:not([data-phase="home"]) .mSub{display:none}
 .tag{display:inline-flex;align-items:center;padding:.32rem .75rem;border-radius:999px;border:1px solid rgba(233,196,106,.32);background:rgba(233,196,106,.06);color:var(--gold-soft);font-size:.76rem;font-weight:600;white-space:nowrap}
 .hint{margin:0;color:var(--muted);font-size:.9rem;line-height:1.7;word-break:keep-all}
 
-.button{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.7rem 1.2rem;border-radius:999px;
-  border:1px solid rgba(244,239,230,.2);background-color:rgba(244,239,230,.03);color:var(--snow);font-weight:600;font-size:.95rem;
-  transition:border-color .2s,background-color .2s,box-shadow .25s,transform .12s}
-.button:not(:disabled):hover{border-color:rgba(233,196,106,.7);background-color:rgba(233,196,106,.08)}
-.button:not(:disabled):active{transform:translateY(1px)}
-.button:disabled{opacity:.38;cursor:not-allowed}
-.button.primary{border-color:#DB5468;background-image:linear-gradient(180deg,#CD344B,#A21E32);color:#FFF5EC;box-shadow:0 10px 26px -10px rgba(207,58,80,.85),inset 0 1px 0 rgba(255,255,255,.22)}
-.button.primary:not(:disabled):hover{border-color:#E8798A;box-shadow:0 12px 32px -8px rgba(207,58,80,.95),0 0 0 4px rgba(207,58,80,.18),inset 0 1px 0 rgba(255,255,255,.25)}
-.button.gold{border-color:#F9E3AA;background-image:linear-gradient(180deg,#F8DC9C,#D6A848);color:#241703;box-shadow:0 10px 26px -10px rgba(233,196,106,.85),inset 0 1px 0 rgba(255,255,255,.6)}
-.button.gold:not(:disabled):hover{border-color:#FFF0C8;box-shadow:0 12px 32px -8px rgba(233,196,106,.95),0 0 0 4px rgba(233,196,106,.2),inset 0 1px 0 rgba(255,255,255,.6)}
-.button.primary::after,.button.gold::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 48%,transparent 62%);transform:translateX(-130%);pointer-events:none}
-.button.primary:not(:disabled):hover::after,.button.gold:not(:disabled):hover::after{transform:translateX(130%);transition:transform .75s ease}
-.button.danger{color:#F4AAB5;border-color:rgba(207,58,80,.5)}
-.button.danger:not(:disabled):hover{background-color:rgba(179,38,58,.16);border-color:var(--cranberry-hi)}
-.button.small{padding:.45rem .9rem;font-size:.82rem}
+.button{--c:10px;--edge:rgba(233,196,106,.45);--fill:linear-gradient(180deg,#1F1E24 0%,#141318 100%);--sheen:.14;
+  position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:2.9rem;padding:.7rem 1.35rem;
+  border:0;background:none;color:var(--snow);font-family:var(--serif);font-weight:700;font-size:.98rem;letter-spacing:.03em;line-height:1.2;white-space:nowrap;
+  transition:color .2s,filter .25s,transform .12s}
+.button::before,.button::after{content:'';position:absolute;pointer-events:none}
+.button::before{inset:0;z-index:-2;background:var(--edge);
+  clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
+.button::after{--ci:calc(var(--c) - .6px);inset:1px;z-index:-1;
+  background:linear-gradient(115deg,transparent 36%,rgba(255,255,255,var(--sheen)) 48%,transparent 60%) 170% 0/260% 100% no-repeat,var(--fill);
+  clip-path:polygon(var(--ci) 0,calc(100% - var(--ci)) 0,100% var(--ci),100% calc(100% - var(--ci)),calc(100% - var(--ci)) 100%,var(--ci) 100%,0 calc(100% - var(--ci)),0 var(--ci));
+  transition:background-position .8s ease}
+.button:not(:disabled):hover{color:#FCE3A1;filter:brightness(1.07) drop-shadow(0 0 12px rgba(246,213,142,.3))}
+.button:not(.primary):not(.gold):not(.danger):not(:disabled):hover{--edge:rgba(233,196,106,.85)}
+.button:not(:disabled):hover::after{background-position:-70% 0,0 0}
+.button:not(:disabled):active{transform:translateY(1px);filter:brightness(.97)}
+.button:disabled{opacity:.36;cursor:not-allowed}
+.button .spark{margin:0;width:.5em;height:.5em}
+.button svg{flex:none;width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.button.primary{--edge:linear-gradient(180deg,#FBE7B0,#C99A3E 52%,#7E5C1E);
+  --fill:radial-gradient(120% 90% at 50% -25%,rgba(255,176,176,.38),transparent 62%),linear-gradient(180deg,#C2304A 0%,#951A2E 58%,#721020 100%);
+  --sheen:.32;color:#FFF3E4;text-shadow:0 1px 0 rgba(60,0,10,.45)}
+.button.primary:not(:disabled):hover{color:#FFF8EE;filter:brightness(1.08) drop-shadow(0 0 16px rgba(207,58,80,.55))}
+.button.gold{--edge:linear-gradient(180deg,#FFF6D8,#C99A3E 60%,#7A5718);
+  --fill:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px),linear-gradient(180deg,#FCE7AE 0%,#EBC46C 42%,#CC9C42 64%,#E9C46C 100%);
+  --sheen:.6;color:#2A1B05;text-shadow:0 1px 0 rgba(255,246,220,.55)}
+.button.gold:not(:disabled):hover{color:#2A1B05;filter:brightness(1.05) drop-shadow(0 0 16px rgba(246,213,142,.6))}
+.button.danger{--edge:rgba(226,86,107,.65);--fill:linear-gradient(180deg,#2B121A 0%,#1A0A10 100%);color:#F7B3BE}
+.button.danger:not(:disabled):hover{color:#FFD0D7;filter:brightness(1.1) drop-shadow(0 0 12px rgba(226,86,107,.45))}
+.button.small{--c:7px;min-height:2.3rem;padding:.42rem .95rem;font-family:var(--sans);font-weight:600;font-size:.82rem;letter-spacing:0}
 
 /* ───── 카테고리 = 영화 티켓 ───── */
 .tickets .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-bottom:1.1rem}
@@ -225,7 +239,7 @@ body:not([data-phase="home"]) .mSub{display:none}
 @keyframes fall{0%{opacity:0;transform:translate(0,0) rotate(0)}8%{opacity:1}78%{opacity:1}100%{opacity:0;transform:translate(var(--x),78vh) rotate(330deg)}}
 
 .controls{display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;margin-top:1.15rem}
-.controls .button{padding:.85rem 1.65rem;font-size:1.04rem}
+.controls .button{min-height:3.15rem;padding:.8rem 1.7rem;font-size:1.06rem}
 
 /* ───── 손든 팀 판정 ───── */
 .choiceGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin:.95rem 0}
@@ -240,7 +254,8 @@ body:not([data-phase="home"]) .mSub{display:none}
 .choice:disabled .team{opacity:.35}
 .choice:disabled .name{color:rgba(244,239,230,.6)}
 .judgeActions{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
-.judgeActions #correct{grid-column:1/-1;padding:.9rem;font-size:1.08rem}
+.judgeActions .button{padding:.7rem .9rem}
+.judgeActions #correct{grid-column:1/-1;min-height:3.3rem;font-size:1.1rem}
 .judge .panelHead{margin-bottom:.6rem}
 @media (min-width:1100px){
   body[data-phase="scene"] .scoreboard .tag,body[data-phase="scene"] .scoreFoot .compact{display:none}
@@ -325,8 +340,8 @@ body:not([data-phase="home"]) .holly{width:112px;height:70px;top:-27px}
 @keyframes popIn{0%{transform:scale(.96)}40%{transform:scale(1.05)}100%{transform:scale(1)}}
 .button.nudge{animation:nudge 1.6s ease-in-out infinite}
 .button.danger.nudge{animation-name:nudgeRed}
-@keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(246,213,142,0)}50%{box-shadow:0 0 0 7px rgba(246,213,142,.32),0 0 30px rgba(246,213,142,.45)}}
-@keyframes nudgeRed{0%,100%{box-shadow:0 0 0 0 rgba(226,86,107,0)}50%{box-shadow:0 0 0 7px rgba(226,86,107,.28)}}
+@keyframes nudge{0%,100%{filter:drop-shadow(0 0 0 rgba(246,213,142,0))}50%{filter:brightness(1.06) drop-shadow(0 0 14px rgba(246,213,142,.85))}}
+@keyframes nudgeRed{0%,100%{filter:drop-shadow(0 0 0 rgba(226,86,107,0))}50%{filter:drop-shadow(0 0 12px rgba(226,86,107,.75))}}
 .toast{flex-basis:100%;margin:.3rem 0 0;text-align:center;color:var(--muted);font-size:.85rem}
 
 /* ───── 반응형 · 모션 줄이기 ───── */
@@ -401,10 +416,10 @@ body:not([data-phase="home"]) .holly{width:112px;height:70px;top:-27px}
 
 <div class="app">
   <nav class="toolbar" aria-label="진행자 메뉴">
-    <button class="button" id="homeBtn">카테고리</button>
-    <button class="button" id="winnerBtn">우승 발표</button>
-    <button class="button" id="fullBtn">전체화면</button>
-    <button class="button" id="resetBtn">초기화</button>
+    <button class="button" id="homeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v3.5a2.5 2.5 0 0 0 0 5V18H4v-3.5a2.5 2.5 0 0 0 0-5Z"/><path d="M14.5 6.5v11" stroke-dasharray="1.6 2.2"/></svg>카테고리</button>
+    <button class="button" id="winnerBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4h9v4.5a4.5 4.5 0 0 1-9 0Z"/><path d="M7.5 5.5H5v1.2A3.3 3.3 0 0 0 8.3 10M16.5 5.5H19v1.2A3.3 3.3 0 0 1 15.7 10M12 13v4M8.5 20h7l-.8-3H9.3Z"/></svg>우승 발표</button>
+    <button class="button" id="fullBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>전체화면</button>
+    <button class="button" id="resetBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></svg>초기화</button>
   </nav>
   <header class="marquee">
     <div class="bulbs" aria-hidden="true"></div>
@@ -413,7 +428,7 @@ body:not([data-phase="home"]) .holly{width:112px;height:70px;top:-27px}
     <svg class="holly r" viewBox="0 0 124 78" aria-hidden="true"><use href="#holly"/></svg>
     <p class="mTop">T-PARTY SEASON 2<i class="spark" aria-hidden="true"><b></b></i>CHRISTMAS SPECIAL</p>
     <h1 class="brand">Cinema Battle</h1>
-    <p class="mSub">모두 함께 보는 영화 장면 퀴즈<i class="spark" aria-hidden="true"><b></b></i>손들기 에디션</p>
+    <p class="mSub">모두 함께 보는 영화 장면 퀴즈</p>
   </header>
   <main id="root"></main>
   <footer class="foot"><i class="spark" aria-hidden="true"><b></b></i>손을 들고 정답을 외쳐주세요<i class="spark" aria-hidden="true"><b></b></i></footer>
@@ -577,9 +592,9 @@ function stage(entering){
   }else{
     screen=`<div class="projection${spOpen?' sp':''}" id="sceneBox">${entering&&!reduceMotion?'<span class="lamp" aria-hidden="true"></span>':''}${spOpen?seriesOverlay(q,s):''}</div>`
   }
-  const primary=intro?'<button class="button primary" id="showScene">장면 공개</button>'
+  const primary=intro?`<button class="button primary" id="showScene">${spark}<span>장면 공개</span>${spark}</button>`
     :answer?'<button class="button gold" id="next">카테고리로 돌아가기</button>'
-    :'<button class="button primary" id="showAnswer">정답 공개</button>';
+    :`<button class="button primary" id="showAnswer">${spark}<span>정답 공개</span>${spark}</button>`;
   return `<div class="layout"><section class="panel screen">
     <div class="screenHead"><div><div class="metaLine"><span class="round${main?'':' bonus'}">${main?'MAIN ROUND':'BONUS STAGE'}</span><span>${escapeHTML(q.person)}${main?'님의 선택':''}</span></div><h2 class="catName">${escapeHTML(q.category)}</h2></div><div class="timecode">${escapeHTML(q.time)}</div></div>
     ${screen}
