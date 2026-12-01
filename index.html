@@ -172,7 +172,6 @@ body:not([data-phase="home"]) .mSub{display:none}
 .scoreRow.bump .pts{animation:ptsPop .9s cubic-bezier(.2,.9,.3,1.3)}
 @keyframes bump{0%{box-shadow:0 0 0 0 rgba(246,213,142,0)}18%{box-shadow:0 0 0 3px rgba(246,213,142,.6),0 0 46px rgba(246,213,142,.5)}100%{box-shadow:0 0 0 0 rgba(246,213,142,0)}}
 @keyframes ptsPop{0%{transform:scale(1)}35%{transform:scale(1.3)}100%{transform:scale(1)}}
-.scoreFoot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;margin-top:1rem;padding-top:1rem;border-top:1px dashed rgba(244,239,230,.14)}
 
 /* ───── 상영 화면 ───── */
 .screen{padding:1.2rem 1.35rem 1.3rem}
@@ -267,7 +266,6 @@ body:not([data-phase="home"]) .mSub{display:none}
   body[data-phase="scene"] .scoreRow .team{font-size:1.5rem}
   body[data-phase="scene"] .teamName{font-size:1rem}
   body[data-phase="scene"] .pts{font-size:1.55rem}
-  body[data-phase="scene"] .scoreFoot{margin-top:.75rem;padding-top:.75rem}
 }
 
 /* ───── 우승 발표 ───── */
@@ -454,6 +452,7 @@ body.noVillage .village,body.noVillage .sleighSky{opacity:0;visibility:hidden;tr
     <button class="button" id="winnerBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4h9v4.5a4.5 4.5 0 0 1-9 0Z"/><path d="M7.5 5.5H5v1.2A3.3 3.3 0 0 0 8.3 10M16.5 5.5H19v1.2A3.3 3.3 0 0 1 15.7 10M12 13v4M8.5 20h7l-.8-3H9.3Z"/></svg>우승 발표</button>
     <button class="button" id="fullBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>전체화면</button>
     <button class="button" id="resetBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></svg>초기화</button>
+    <button class="button" id="undoBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>최근 동작 취소</button>
   </nav>
   <header class="marquee">
     <div class="bulbs" aria-hidden="true"></div>
@@ -589,8 +588,7 @@ function scorePanel(){
     return `<div class="scoreRow${lead?' lead':''}${bump?' bump':''}">${team(i)}<span class="teamName">${t}${lead?spark:''}</span><strong class="pts${data.scores[i]>=1000?' long':''}">${data.scores[i].toLocaleString('ko-KR')}</strong></div>`
   }).join('');
   return `<section class="panel scoreboard"><div class="panelHead"><h2>${spark}팀 점수</h2><span class="tag">정답 +100점 · 오답 감점 없음</span></div>
-    <div class="scoreList">${rows}</div>
-    <div class="scoreFoot"><button class="button small" id="undo">최근 동작 취소</button></div></section>`
+    <div class="scoreList">${rows}</div></section>`
 }
 
 function nav(){
@@ -712,9 +710,9 @@ function render(){
   document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>change(()=>{const i=Number(b.dataset.pick);if(!data.seriesPicks.some(p=>p.i===i))data.seriesPicks.push({i,team:data.selectedTeam})}));
   bind('skip',()=>change(()=>{data.phase='home';data.current=null}));
   bind('next',()=>change(()=>{data.phase='home';data.current=null}));
-  bind('undo',()=>{if(undoStack.length){data=undoStack.pop();save();render()}else alert('이 브라우저 세션에서 되돌릴 동작이 없어요.')});
 }
 
+$('#undoBtn').onclick=()=>{if(undoStack.length){data=undoStack.pop();save();render()}else alert('이 브라우저 세션에서 되돌릴 동작이 없어요.')};
 $('#homeBtn').onclick=()=>change(()=>{data.phase='home';data.current=null});
 $('#winnerBtn').onclick=()=>change(()=>data.phase='final');
 $('#fullBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.()};
