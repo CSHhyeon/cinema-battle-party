@@ -479,6 +479,7 @@ const teams=['뇌전','연성','심연','백광'];
 const cats=['지브리','디즈니 공주','픽사','디즈니 모험','해외 애니','마블','한국 영화','판타지·SF','추억의 영화'];
 const KEY='cinema-battle-shared-v1';
 const SHOW_VILLAGE=true; // 하단 크리스마스 마을(산타 썰매 포함). 아예 빼려면 false
+const SLEIGH_SOUND_URL='sounds/sleigh.mp3'; // 이 경로에 썰매 소리 파일을 넣으면 산타가 지나갈 때 그 소리를 재생해요(없으면 합성 방울 소리)
 const LEADER_COUNTDOWN=true; // '장면 공개'를 누르면 3·2·1 필름 카운트다운 후 장면이 켜져요. 바로 보여주려면 false
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -789,99 +790,164 @@ $('#resetBtn').onclick=()=>{if(confirm('모든 점수와 출제 기록을 초기
 })();
 
 /* ───── 소리: 배경음(뮤직박스 캐럴)과 효과음을 브라우저에서 직접 합성해요 ─────
-   음악 파일이 따로 필요 없어요. 곡은 저작권이 끝난 캐럴(Jingle Bells, We Wish You a Merry Christmas)이에요. */
+   음악 파일이 따로 필요 없어요. 곡은 저작권이 끝난 캐럴(Jingle Bells, We Wish You a Merry Christmas, Deck the Halls)이에요. */
 const NOTE_IDX={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
 const hz=n=>{const m=/^([A-G]#?)(\d)$/.exec(n);return 440*Math.pow(2,(NOTE_IDX[m[1]]+(+m[2]+1)*12-69)/12)};
 
 function createAudioEngine(ctx){
   const sr=ctx.sampleRate;
-  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-12;comp.knee.value=10;comp.ratio.value=4;comp.attack.value=.003;comp.release.value=.25;comp.connect(ctx.destination);
-  const master=ctx.createGain();master.gain.value=.9;master.connect(comp);
-  const ir=ctx.createBuffer(2,Math.floor(sr*2.4),sr);   // 홀 잔향
-  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.6)}
-  const rev=ctx.createConvolver();rev.buffer=ir;const revOut=ctx.createGain();revOut.gain.value=.3;rev.connect(revOut);revOut.connect(master);
+  // 출력: 살짝 고음을 눌러 따뜻하게 → 압축기로 찢어짐 방지
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.2;comp.connect(ctx.destination);
+  const shelf=ctx.createBiquadFilter();shelf.type='highshelf';shelf.frequency.value=6000;shelf.gain.value=-4;shelf.connect(comp);
+  const master=ctx.createGain();master.gain.value=.9;master.connect(shelf);
+  // 아늑한 방 울림(짧고 부드럽게)
+  const ir=ctx.createBuffer(2,Math.floor(sr*1.3),sr);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3.4)}
+  const rev=ctx.createConvolver();rev.buffer=ir;const revLp=ctx.createBiquadFilter();revLp.type='lowpass';revLp.frequency.value=4200;
+  const revOut=ctx.createGain();revOut.gain.value=.2;rev.connect(revLp);revLp.connect(revOut);revOut.connect(master);
   const bgm=ctx.createGain(),sfx=ctx.createGain();bgm.gain.value=0;sfx.gain.value=0;
   for(const g of [bgm,sfx]){g.connect(master);g.connect(rev)}
   const noise=ctx.createBuffer(1,Math.floor(sr*2),sr);{const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
 
   const env=(g,t,v,a,len)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+len)};
-  const osc=(type,f,t,stop,dest)=>{const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.connect(dest);o.start(t);o.stop(stop);return o};
   const gain=dest=>{const g=ctx.createGain();g.connect(dest);return g};
-  // 뮤직박스·첼레스타 같은 종소리
-  function bell(f,t,len,v,dest){for(const[m,a,k] of [[1,1,1],[2,.3,.45],[3,.1,.3],[4.07,.06,.2]]){const L=Math.max(.15,len*k),g=gain(dest);env(g,t,v*a,.004,L);osc('sine',f*m,t,t+L+.05,g)}}
-  function pluck(f,t,len,v,dest){for(const[m,a] of [[1,1],[2,.25]]){const g=gain(dest);env(g,t,v*a,.005,len);osc('sine',f*m,t,t+len+.05,g)}}
-  function bass(f,t,len,v,dest){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=800;const g=gain(dest);lp.connect(g);env(g,t,v,.012,len);osc('triangle',f,t,t+len+.05,lp)}
-  // 썰매 방울: 짧고 높은 '팅' 여러 개 + 반짝이는 잡음
-  function sleigh(t,v,dest){
-    const n=ctx.createBufferSource();n.buffer=noise;const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=7000;const g=gain(dest);
-    n.connect(hp);hp.connect(g);env(g,t,v*.5,.002,.16);n.start(t,Math.random());n.stop(t+.2);
-    for(let i=0;i<4;i++){const tt=t+i*.017+Math.random()*.01,gg=gain(dest);env(gg,tt,v*.2,.002,.11);osc('sine',5200+Math.random()*3400,tt,tt+.14,gg)}
-  }
-  function tone(f,t,len,v,dest,type,f2){const g=gain(dest);env(g,t,v,.004,len);const o=osc(type||'sine',f,t,t+len+.05,g);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+len)}
-  function soft(f,t,len,v,dest){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1100;const g=gain(dest);lp.connect(g);env(g,t,v,.012,len);const o=osc('triangle',f,t,t+len+.05,lp);o.frequency.linearRampToValueAtTime(f*.96,t+len)}
-  function whoosh(t,len,v,dest){const n=ctx.createBufferSource();n.buffer=noise;const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.Q.value=.9;bp.frequency.setValueAtTime(300,t);bp.frequency.exponentialRampToValueAtTime(5200,t+len);const g=gain(dest);n.connect(bp);bp.connect(g);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+len*.6);g.gain.exponentialRampToValueAtTime(.0001,t+len);n.start(t);n.stop(t+len+.05)}
-  const arp=(notes,t,gap,len,v,dest)=>notes.forEach((n,i)=>bell(hz(n),t+i*gap,len,v,dest));
+  const osc=(type,f,t,stop,dest)=>{const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.connect(dest);o.start(t);o.stop(stop);return o};
 
-  // 배경음: Jingle Bells(4/4) → We Wish You a Merry Christmas(3/4, 왈츠)를 번갈아 반복
-  const CH={G:['G2','D3',['B3','D4']],C:['C3','G2',['C4','E4']],A7:['A2','E3',['C#4','G4']],D7:['D3','A2',['F#3','C4']],D:['D3','A2',['F#3','A3']],B7:['B2','F#3',['D#4','A3']],Em:['E3','B2',['G3','B3']]};
+  // 일렉트릭 피아노(FM): 띵 하고 시작해서 둥글게 남는 따뜻한 소리 — 멜로디 담당
+  function ep(f,t,len,v,dest){
+    const g=gain(dest),car=osc('sine',f,t,t+len+.05,g),mod=ctx.createOscillator(),mg=ctx.createGain();
+    mod.type='sine';mod.frequency.setValueAtTime(f,t);mg.gain.setValueAtTime(f*1.6,t);mg.gain.exponentialRampToValueAtTime(f*.12,t+.3);
+    mod.connect(mg);mg.connect(car.frequency);mod.start(t);mod.stop(t+len+.05);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(v*.38,t+.35);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  }
+  // 첼레스타: 맑고 귀여운 종소리(배음을 정수배로만 써서 으스스하지 않게)
+  function cel(f,t,len,v,dest){for(const[m,a,k] of [[1,1,1],[2,.22,.5],[3,.06,.3]]){const g=gain(dest),L=Math.max(.12,len*k);env(g,t,v*a,.003,L);osc('sine',f*m,t,t+L+.05,g)}}
+  // 둥글고 통통 튀는 베이스
+  function bass(f,t,len,v,dest){const g=gain(dest),o=osc('sine',f*1.03,t,t+len+.05,g);o.frequency.exponentialRampToValueAtTime(f,t+.05);const h=ctx.createGain();h.gain.value=.35;h.connect(g);osc('sine',f*2,t,t+len+.05,h);env(g,t,v,.008,len)}
+  // 썰매 방울: 높이가 서로 다른 작은 금속 방울 12개를 흔들 때 나는 소리를 미리 만들어 둬요.
+  //  방울마다 어긋난 금속 배음 5개가 짧게 '팅' 울리고(3~7kHz), 방울이 1~3번 부딪히며, 안의 구슬이 '촥' 하고 굴러요.
+  //  여러 방울이 70ms 안에 겹쳐 울리면서 반짝이는 '찰랑' 소리가 돼요.
+  const jingles=(()=>{
+    const list=[],nyq=sr*.45,P=[[1,1,.12],[1.34,.6,.09],[1.79,.45,.07],[2.21,.3,.05],[2.62,.2,.04]];
+    for(let v=0;v<8;v++){
+      const len=Math.floor(sr*.38),b=ctx.createBuffer(1,len,sr),d=b.getChannelData(0);
+      for(let k=0;k<12;k++){
+        const fb=3000*Math.pow(7000/3000,Math.random()),t0=Math.random()*.07,strikes=1+Math.floor(Math.random()*3);
+        for(let h=0;h<strikes;h++){
+          const st=Math.floor(sr*(t0+h*(.008+Math.random()*.022))),amp=(.45+Math.random()*.55)*Math.pow(.6,h);if(st>=len)continue;
+          for(const[r,a,tau0] of P){
+            const f=fb*r*(1+(Math.random()-.5)*.02);if(f>nyq)continue;
+            const w=2*Math.PI*f/sr,ph=Math.random()*6.283,tau=tau0*(.6+Math.random()*.7),n=Math.min(len-st,Math.floor(sr*tau*5)),k2=2*Math.cos(w),de=Math.exp(-1/(sr*tau));
+            let s0=Math.sin(ph),s1=Math.sin(ph-w),e=amp*a;
+            for(let i=0;i<n;i++){d[st+i]+=e*s0;const s2=k2*s0-s1;s1=s0;s0=s2;e*=de}
+          }
+          const cn=Math.floor(sr*(.004+Math.random()*.006));let prev=0;
+          for(let i=0;i<cn&&st+i<len;i++){const x=Math.random()*2-1;d[st+i]+=(x-prev)*.22*amp*Math.exp(-i/(sr*.0025));prev=x}
+        }
+      }
+      const fade=Math.floor(sr*.06);for(let i=0;i<fade;i++)d[len-1-i]*=i/fade;
+      let pk=0;for(let i=0;i<len;i++)pk=Math.max(pk,Math.abs(d[i]));for(let i=0;i<len;i++)d[i]*=.9/pk;
+      list.push(b);
+    }
+    return list;
+  })();
+  function sleigh(t,v,dest,rate){
+    const s=ctx.createBufferSource();s.buffer=jingles[Math.floor(Math.random()*jingles.length)];s.playbackRate.value=(rate||1)*(.97+Math.random()*.06);
+    const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=2200;const g=gain(dest);g.gain.value=v*.8;
+    s.connect(hp);hp.connect(g);s.start(t);s.stop(t+.4);
+  }
+  const ting=(t,v,dest)=>{for(const[f,a] of [[4186,1],[6280,.5]]){const g=gain(dest);env(g,t,v*a,.002,1.1);osc('sine',f,t,t+1.15,g)}};
+  // 나무 블록 '톡'
+  function tok(f,t,v,dest){const g=gain(dest);env(g,t,v,.001,.09);const o=osc('sine',f,t,t+.12,g);o.frequency.exponentialRampToValueAtTime(f*.82,t+.08);
+    const n=ctx.createBufferSource();n.buffer=noise;const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f*2.2;bp.Q.value=4;const ng=gain(dest);n.connect(bp);bp.connect(ng);env(ng,t,v*.5,.001,.03);n.start(t,Math.random());n.stop(t+.05)}
+  function whoosh(t,len,v,dest){const n=ctx.createBufferSource();n.buffer=noise;const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.Q.value=.8;bp.frequency.setValueAtTime(400,t);bp.frequency.exponentialRampToValueAtTime(4500,t+len);const g=gain(dest);n.connect(bp);bp.connect(g);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+len*.6);g.gain.exponentialRampToValueAtTime(.0001,t+len);n.start(t);n.stop(t+len+.05)}
+  // 귀여운 '띠요옹'(내려가는 미끄럼 소리)
+  function slide(t,v,dest){const g=gain(dest),o=osc('sine',640,t,t+.6,g);o.frequency.exponentialRampToValueAtTime(300,t+.5);const lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=9;lg.gain.value=14;lfo.connect(lg);lg.connect(o.frequency);lfo.start(t);lfo.stop(t+.6);env(g,t,v,.02,.55)}
+  const celArp=(notes,t,gap,len,v,dest)=>notes.forEach((n,i)=>cel(hz(n),t+i*gap,len,v,dest));
+
+  // ── 배경음: Jingle Bells → We Wish You a Merry Christmas → Deck the Halls (모두 저작권이 끝난 캐럴) ──
+  const CH={G:['G2','D3',['G3','B3','D4']],C:['C3','G2',['G3','C4','E4']],A:['A2','E3',['A3','C#4','E4']],D:['D3','A2',['F#3','A3','D4']]};
   const JB=[['B4',1],['B4',1],['B4',2],['B4',1],['B4',1],['B4',2],['B4',1],['D5',1],['G4',1.5],['A4',.5],['B4',4],['C5',1],['C5',1],['C5',1.5],['C5',.5],['C5',1],['B4',1],['B4',1],['B4',.5],['B4',.5],['B4',1],['A4',1],['A4',1],['B4',1],['A4',2],['D5',2],
             ['B4',1],['B4',1],['B4',2],['B4',1],['B4',1],['B4',2],['B4',1],['D5',1],['G4',1.5],['A4',.5],['B4',4],['C5',1],['C5',1],['C5',1.5],['C5',.5],['C5',1],['B4',1],['B4',1],['B4',.5],['B4',.5],['D5',1],['D5',1],['C5',1],['A4',1],['G4',4]];
-  const JBC=['G','G','G','G','C','G','A7','D7','G','G','G','G','C','G','D7','G'];
+  const JBC=['G','G','G','G','C','G','A','D','G','G','G','G','C','G','D','G'];
   const WW1=[['G4',1],['G4',.5],['A4',.5],['G4',.5],['F#4',.5],['E4',1],['E4',1],['E4',1],['A4',1],['A4',.5],['B4',.5],['A4',.5],['G4',.5],['F#4',1],['D4',1],['D4',1],['B4',1],['B4',.5],['C5',.5],['B4',.5],['A4',.5],['G4',1],['E4',1],['D4',.5],['D4',.5],['E4',1],['A4',1],['F#4',1]];
   const WW=[['D4',1],...WW1,['G4',2],['D4',1],...WW1,['G4',3]];
-  const WWC=['G','C','A7','D','B7','Em','D7','G'];
+  const WWC=['G','C','A','D','G','C','D','G'];
+  const DH1=[['D5',1.5],['C5',.5],['B4',1],['A4',1],['G4',1],['A4',1],['B4',1],['G4',1],['A4',.5],['B4',.5],['C5',.5],['A4',.5],['B4',1.5],['A4',.5],['G4',1],['F#4',1],['G4',2]];
+  const DH=[...DH1,...DH1],DHC=['G','G','D','G','G','G','D','G'];
   function buildCycle(){
-    const ev=[];let t=0,b=0;
-    const jb=60/112;
-    for(const[n,d] of JB){ev.push({t:t+b*jb,k:'bell',f:hz(n),len:Math.min(2.2,d*jb+.9),v:.5});if(d>=2)ev.push({t:t+b*jb,k:'bell',f:hz(n)*2,len:1.4,v:.12});b+=d}
-    JBC.forEach((c,i)=>{const s=t+i*4*jb,[r,f]=CH[c];ev.push({t:s,k:'bass',f:hz(r),len:jb*1.7,v:.55},{t:s+2*jb,k:'bass',f:hz(f),len:jb*1.7,v:.45},{t:s+jb,k:'sleigh',v:.16},{t:s+3*jb,k:'sleigh',v:.2})});
-    t+=64*jb;ev.push({t:t+.1,k:'twinkle',v:.2});t+=2*jb;
-    const ww=60/126;b=0;
-    for(const[n,d] of WW){ev.push({t:t+b*ww,k:'bell',f:hz(n),len:Math.min(2.2,d*ww+.8),v:.5});b+=d}
-    for(let rep=0;rep<2;rep++)WWC.forEach((c,i)=>{const s=t+(1+(rep*8+i)*3)*ww,[r,,p]=CH[c];ev.push({t:s,k:'bass',f:hz(r),len:ww*1.5,v:.55});for(const k of [1,2])for(const n of p)ev.push({t:s+k*ww,k:'pluck',f:hz(n),len:ww*.9,v:.12})});
-    t+=b*ww;ev.push({t:t+.1,k:'twinkle',v:.2});t+=3*ww;
+    const ev=[];let t=0;
+    const melody=(notes,beat,doubleAll)=>{let b=0;for(const[n,d] of notes){const f=hz(n);ev.push({t:t+b*beat,k:'ep',f,len:Math.min(1.7,d*beat+.4),v:.4});if(doubleAll||d>=1)ev.push({t:t+b*beat,k:'cel',f:f*2,len:.75,v:.1});b+=d}return b};
+    const four=(chords,beat)=>chords.forEach((c,i)=>{const s=t+i*4*beat,[r,f]=CH[c];
+      ev.push({t:s,k:'bass',f:hz(r),len:.5,v:.5},{t:s+2*beat,k:'bass',f:hz(f),len:.5,v:.42})});
+    // Jingle Bells (4/4)
+    let beat=60/128;ev.push({t:t,k:'ting',v:.08});melody(JB,beat,false);four(JBC,beat);t+=64*beat+beat;
+    // We Wish You a Merry Christmas (3/4, 쿵-짝-짝)
+    beat=60/150;ev.push({t:t,k:'ting',v:.08});const wb=melody(WW,beat,false);
+    for(let rep=0;rep<2;rep++)WWC.forEach((c,i)=>{const s=t+(1+(rep*8+i)*3)*beat,[r]=CH[c];ev.push({t:s,k:'bass',f:hz(r),len:.45,v:.5})});
+    t+=wb*beat+beat;
+    // Deck the Halls (4/4, '팔라라라라')
+    beat=60/124;ev.push({t:t,k:'ting',v:.08});melody(DH,beat,true);four(DHC,beat);t+=32*beat;
+    ev.push({t:t+.05,k:'twinkle',v:.16});t+=2*beat;
     ev.sort((a,c)=>a.t-c.t);return{ev,len:t};
   }
   function playEvent(e,t){
-    if(e.k==='bell')bell(e.f,t,e.len,e.v,bgm);else if(e.k==='bass')bass(e.f,t,e.len,e.v,bgm);
-    else if(e.k==='pluck')pluck(e.f,t,e.len,e.v,bgm);else if(e.k==='sleigh')sleigh(t,e.v,bgm);
-    else if(e.k==='twinkle')arp(['G5','B5','D6','G6'],t,.07,1.2,e.v,bgm);
+    if(e.k==='ep')ep(e.f,t,e.len,e.v,bgm);else if(e.k==='cel')cel(e.f,t,e.len,e.v,bgm);
+    else if(e.k==='bass')bass(e.f,t,e.len,e.v,bgm);
+    else if(e.k==='sleigh')sleigh(t,e.v,bgm);else if(e.k==='ting')ting(t,e.v,bgm);
+    else if(e.k==='twinkle')celArp(['G5','B5','D6','G6'],t,.07,.9,e.v,bgm);
   }
-  // 효과음
+  // ── 효과음 ──
   const FX={
-    click(t){tone(1500,t,.05,.18,sfx,'sine',700)},
-    ticket(t){bell(hz('E5'),t,.9,.45,sfx);bell(hz('B5'),t+.08,1,.4,sfx);sleigh(t+.02,.3,sfx)},
-    tick(t,n){bell(hz(n===1?'D6':'G5'),t,.5,.45,sfx);tone(1200,t,.025,.08,sfx,'square')},
-    reveal(t){whoosh(t,.55,.3,sfx);arp(['G5','B5','D6','G6'],t+.12,.06,1.4,.3,sfx)},
-    answer(t){arp(['G4','B4','D5','G5','B5','D6'],t,.07,1.4,.4,sfx);sleigh(t,.35,sfx);sleigh(t+.24,.3,sfx)},
-    correct(t){bell(hz('E6'),t,.6,.45,sfx);bell(hz('G6'),t+.1,1.1,.45,sfx);arp(['C7','E7','G7','C7','E7','G7'],t+.24,.045,.35,.12,sfx);sleigh(t+.05,.4,sfx);sleigh(t+.26,.35,sfx);arp(['G4','B4','D5','G5'],t+.5,.06,1.6,.3,sfx)},
-    wrong(t){soft(hz('E4'),t,.2,.35,sfx);soft(hz('C4'),t+.2,.42,.35,sfx)},
-    nobody(t){bell(hz('D5'),t,1,.32,sfx);bell(hz('A4'),t+.2,1.3,.3,sfx)},
-    series(t){arp(['G4','A4','B4','C5','D5','E5','F#5','G5','A5','B5','D6'],t,.035,.8,.2,sfx)},
-    undo(t){tone(700,t,.09,.16,sfx,'sine',1300)},
-    winner(t){let x=t;for(const[n,d] of [['B5',.16],['B5',.16],['B5',.3],['B5',.16],['B5',.16],['B5',.3],['B5',.16],['D6',.16],['G5',.24],['A5',.08],['B5',.6]]){bell(hz(n),x,d+.7,.45,sfx);x+=d}
-      for(let i=0;i<12;i++)sleigh(t+i*.17,.26,sfx);arp(['G4','D5','G5','B5','D6','G6'],x+.05,.05,2,.32,sfx)},
+    click(t){tok(1500,t,.12,sfx)},
+    ticket(t){cel(hz('E6'),t,.8,.4,sfx);cel(hz('G6'),t+.09,1,.36,sfx);sleigh(t+.02,.25,sfx)},
+    tick(t,n){tok(n===1?1180:880,t,.3,sfx);cel(hz(n===1?'D6':'G5'),t,.45,.22,sfx)},
+    reveal(t){whoosh(t,.5,.22,sfx);celArp(['G5','B5','D6','G6','B6'],t+.1,.055,1,.26,sfx)},
+    answer(t){['G4','B4','D5','G5'].forEach((n,i)=>ep(hz(n),t+i*.08,1.3,.3,sfx));celArp(['G5','B5','D6','G6'],t+.06,.08,1,.18,sfx);sleigh(t,.3,sfx);sleigh(t+.22,.26,sfx)},
+    correct(t){celArp(['G5','B5','D6'],t,.1,.9,.38,sfx);['G4','B4','D5'].forEach(n=>ep(hz(n),t+.3,1.5,.22,sfx));celArp(['G6','B6','D7','G7'],t+.34,.045,.5,.1,sfx);sleigh(t+.05,.34,sfx);sleigh(t+.3,.3,sfx);ting(t+.32,.08,sfx)},
+    wrong(t){slide(t,.26,sfx);ep(hz('C4'),t+.42,.7,.18,sfx)},
+    nobody(t){ep(hz('D5'),t,1,.28,sfx);ep(hz('A4'),t+.2,1.2,.26,sfx)},
+    series(t){celArp(['G4','A4','B4','D5','E5','G5','A5','B5','D6','G6'],t,.035,.7,.2,sfx);ting(t+.36,.06,sfx)},
+    undo(t){tok(900,t,.1,sfx);tok(1250,t+.06,.08,sfx)},
+    winner(t){let x=t;for(const[n,d] of [['B5',.16],['B5',.16],['B5',.3],['B5',.16],['B5',.16],['B5',.3],['B5',.16],['D6',.16],['G5',.24],['A5',.08],['B5',.6]]){cel(hz(n),x,d+.6,.36,sfx);ep(hz(n)/2,x,d+.5,.16,sfx);x+=d}
+      for(let i=0;i<12;i++)sleigh(t+i*.17,.24,sfx);['G4','B4','D5','G5'].forEach(n=>ep(hz(n),x+.05,2,.22,sfx));celArp(['G5','B5','D6','G6'],x+.08,.05,1.4,.2,sfx);ting(x+.1,.1,sfx)},
   };
   // 산타 썰매가 지나가는 동안 방울 소리가 왼쪽에서 오른쪽으로 이동
+  // 산타 썰매: 방울을 쉬지 않고 경쾌하게 흔드는 '찰랑찰랑찰랑' 리듬(16분음표, 박마다 강세)이
+  //  왼쪽에서 오른쪽으로 지나가요. 들어올 때 반짝이는 종소리가 '촤라락' 올라가고, 다가왔다 멀어지며 음높이가 살짝 내려가요.
   function sleighRoll(t,dur){
     const g=ctx.createGain(),pan=ctx.createStereoPanner?ctx.createStereoPanner():null;
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.9,t+dur*.25);g.gain.setValueAtTime(.9,t+dur*.7);g.gain.linearRampToValueAtTime(0,t+dur);
-    if(pan){pan.pan.setValueAtTime(-.85,t);pan.pan.linearRampToValueAtTime(.85,t+dur);g.connect(pan);pan.connect(sfx)}else g.connect(sfx);
-    for(let x=t;x<t+dur;x+=.1+Math.random()*.06)sleigh(x,.28,g);
+    const peak=.45,fadeIn=Math.min(1.2,dur*.12);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+fadeIn);g.gain.setValueAtTime(peak,t+dur*.75);g.gain.linearRampToValueAtTime(0,t+dur);
+    if(pan){pan.pan.setValueAtTime(-.8,t);pan.pan.linearRampToValueAtTime(.8,t+dur);g.connect(pan);pan.connect(sfx)}else g.connect(sfx);
+    const step=60/132/4,vel=[1,.45,.7,.45];
+    let i=0;for(let x=t+.03;x<t+dur;x+=step,i++){const p=(x-t)/dur;sleigh(x+(Math.random()-.5)*.006,.34*vel[i%4]*(i%8===0?1.15:1),g,1.03-.06*p)}
+    celArp(['G5','B5','D6','G6','B6','D7'],t+.1,.06,.9,.07,g);
+    celArp(['D7','B6','G6'],t+dur*.55,.08,.9,.05,g);
   }
-  return{ctx,bgm,sfx,cycle:buildCycle(),playEvent,fx:(name,t,arg)=>{if(FX[name])FX[name](t,arg)},sleighRoll};
+  // 녹음된 썰매 소리 파일 재생: 한 번 재생하면서 왼쪽→오른쪽으로 이동, 앞뒤는 부드럽게
+  function playFile(buf,t,dur){
+    const s=ctx.createBufferSource(),g=ctx.createGain(),pan=ctx.createStereoPanner?ctx.createStereoPanner():null,len=Math.min(buf.duration,dur);
+    s.buffer=buf;s.connect(g);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.8,t+Math.min(.5,len*.1));g.gain.setValueAtTime(.8,t+Math.max(.6,len-1.5));g.gain.linearRampToValueAtTime(0,t+len);
+    if(pan){pan.pan.setValueAtTime(-.7,t);pan.pan.linearRampToValueAtTime(.7,t+dur);g.connect(pan);pan.connect(sfx)}else g.connect(sfx);
+    s.start(t);s.stop(t+len+.05);
+  }
+  return{ctx,bgm,sfx,cycle:buildCycle(),playEvent,fx:(name,t,arg)=>{if(FX[name])FX[name](t,arg)},sleighRoll,playFile};
 }
 
 /* 배경음·효과음 켜고 끄기. 설정은 이 브라우저에 기억돼요.
    브라우저 정책상 소리는 화면을 한 번 누른 뒤부터 나와요. */
 const sound=(function(){
-  const KEY='cinema-battle-sound-v1',BGM_VOL=.16,SFX_VOL=.55,pref={bgm:true,sfx:true};
+  const KEY='cinema-battle-sound-v1',BGM_VOL=.13,SFX_VOL=.55,pref={bgm:true,sfx:true};
   try{Object.assign(pref,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
-  let eng=null,playing=false,timer=null,base=0,idx=0,duck=1;
+  let eng=null,playing=false,timer=null,base=0,idx=0,duck=1,sleighFile=null;
   const savePref=()=>{try{localStorage.setItem(KEY,JSON.stringify(pref))}catch{}};
   function init(){
     if(eng)return eng;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
     try{eng=createAudioEngine(new AC());eng.sfx.gain.value=pref.sfx?SFX_VOL:0}catch{eng=null}
+    if(eng&&SLEIGH_SOUND_URL&&location.protocol!=='file:')
+      fetch(SLEIGH_SOUND_URL).then(r=>r.ok?r.arrayBuffer():null).then(ab=>ab&&eng.ctx.decodeAudioData(ab)).then(b=>{if(b)sleighFile=b}).catch(()=>{});
     return eng;
   }
   function schedule(){
@@ -906,7 +972,7 @@ const sound=(function(){
   }
   addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
   function play(name,arg){if(!pref.sfx||!init())return;if(eng.ctx.state==='suspended')eng.ctx.resume();eng.fx(name,eng.ctx.currentTime+.02,arg)}
-  function sleigh(ms){if(!pref.sfx||!eng||eng.ctx.state!=='running')return;eng.sleighRoll(eng.ctx.currentTime+.05,ms/1000)}
+  function sleigh(ms){if(!pref.sfx||!eng||eng.ctx.state!=='running')return;const t=eng.ctx.currentTime+.05;if(sleighFile)eng.playFile(sleighFile,t,ms/1000);else eng.sleighRoll(t,ms/1000)}
   function setDuck(x){duck=x;if(eng&&playing)eng.bgm.gain.setTargetAtTime(BGM_VOL*duck,eng.ctx.currentTime,.4)}
   function paint(){
     for(const k of ['bgm','sfx']){const b=document.getElementById(k+'Btn');if(!b)continue;
